@@ -1,1 +1,899 @@
-
+diff --git a/index.html b/index.html
+new file mode 100644
+index 0000000000000000000000000000000000000000..35778de4087ec46e40af37d6431bf4856d5de4ec
+--- /dev/null
++++ b/index.html
+@@ -0,0 +1,893 @@
++<!doctype html>
++<html lang="pl">
++<head>
++  <meta charset="UTF-8" />
++  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
++  <title>Sigma Strike 2 — browser tactical shooter</title>
++  <style>
++    :root {
++      --bg: #0f141d;
++      --panel: #1a2230;
++      --accent: #e4a321;
++      --ct: #4ea2ff;
++      --t: #ffb34f;
++      --text: #ecf2ff;
++      --muted: #8b9ab5;
++      --danger: #ff5d6c;
++      --ok: #2ed58a;
++    }
++
++    * { box-sizing: border-box; }
++    body {
++      margin: 0;
++      font-family: Inter, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
++      background: radial-gradient(circle at top, #151f2d, #0b1018 65%);
++      color: var(--text);
++      min-height: 100vh;
++      display: flex;
++      align-items: center;
++      justify-content: center;
++      padding: 20px;
++    }
++
++    .layout {
++      width: min(1400px, 100%);
++      display: grid;
++      grid-template-columns: 1fr 340px;
++      gap: 16px;
++    }
++
++    .game-wrap {
++      background: rgba(12, 18, 27, 0.85);
++      border: 1px solid #2d3b52;
++      border-radius: 14px;
++      overflow: hidden;
++      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
++    }
++
++    #game {
++      display: block;
++      width: 100%;
++      aspect-ratio: 16 / 9;
++      background: #111;
++      cursor: crosshair;
++    }
++
++    .sidebar {
++      background: rgba(14, 20, 30, 0.92);
++      border: 1px solid #2d3b52;
++      border-radius: 14px;
++      padding: 14px;
++      display: flex;
++      flex-direction: column;
++      gap: 12px;
++    }
++
++    .card {
++      background: var(--panel);
++      border: 1px solid #2d3b52;
++      border-radius: 10px;
++      padding: 10px 12px;
++    }
++
++    .title {
++      margin: 0 0 6px;
++      font-size: 14px;
++      letter-spacing: 0.08em;
++      text-transform: uppercase;
++      color: var(--muted);
++    }
++
++    .scoreline {
++      display: flex;
++      justify-content: space-between;
++      align-items: center;
++      font-weight: 700;
++      font-size: 18px;
++    }
++
++    .ct { color: var(--ct); }
++    .t { color: var(--t); }
++
++    ul {
++      margin: 0;
++      padding-left: 18px;
++      line-height: 1.45;
++      color: #cfdaef;
++      font-size: 14px;
++    }
++
++    .legend {
++      font-size: 13px;
++      color: #d6e1f8;
++      line-height: 1.5;
++    }
++
++    .muted { color: var(--muted); }
++    .badge {
++      border: 1px solid #4a5f82;
++      border-radius: 999px;
++      padding: 2px 8px;
++      font-size: 12px;
++      color: #dae5ff;
++      display: inline-flex;
++      align-items: center;
++      gap: 4px;
++      margin: 2px 4px 2px 0;
++    }
++
++    .footer-note {
++      font-size: 12px;
++      color: #9fb0cd;
++    }
++
++    @media (max-width: 1080px) {
++      .layout {
++        grid-template-columns: 1fr;
++      }
++    }
++  </style>
++</head>
++<body>
++  <div class="layout">
++    <div class="game-wrap">
++      <canvas id="game" width="1280" height="720"></canvas>
++    </div>
++
++    <aside class="sidebar">
++      <div class="card">
++        <p class="title">Sigma Strike 2</p>
++        <div class="scoreline">
++          <span class="ct">CT: <span id="ctScore">0</span></span>
++          <span class="t">T: <span id="tScore">0</span></span>
++        </div>
++        <div class="legend" id="phaseInfo">Ładowanie...</div>
++      </div>
++
++      <div class="card">
++        <p class="title">Sterowanie</p>
++        <ul>
++          <li>WASD — ruch</li>
++          <li>Mysz — celowanie</li>
++          <li>LPM — strzał</li>
++          <li>R — przeładowanie</li>
++          <li>1 / 2 / 3 — przełącz broń</li>
++          <li>E — podłóż / rozbrój pakę</li>
++        </ul>
++      </div>
++
++      <div class="card">
++        <p class="title">Reguły (inspiracja CS2)</p>
++        <ul>
++          <li>Mecz 5v5 boty + gracz, tryb de_ (bomba A/B).</li>
++          <li>Faza freeze (kupowanie), potem runda 1:55.</li>
++          <li>T wygrywa przez eliminację CT lub eksplozję bomby.</li>
++          <li>CT wygrywa przez eliminację T, czas lub defuse.</li>
++          <li>Ekonomia: nagroda za rundę + loss bonus.</li>
++          <li>Po 12 rundach automatyczna zmiana stron.</li>
++        </ul>
++      </div>
++
++      <div class="card">
++        <p class="title">Wskazówki</p>
++        <div class="legend">
++          <span class="badge">A/B</span> Strefy podłożenia bomby<br />
++          <span class="badge">HP</span> Głowa = większy dmg, jak w shooterach taktycznych<br />
++          <span class="badge">$</span> Użyj <strong>2</strong> (rifle) po lepszych rundach
++        </div>
++      </div>
++
++      <div class="footer-note">
++        Demo "inspirowane" rozgrywką CS2 (nie jest oficjalną grą Valve).
++      </div>
++    </aside>
++  </div>
++
++  <script>
++    const canvas = document.getElementById('game');
++    const ctx = canvas.getContext('2d');
++
++    const ui = {
++      ctScore: document.getElementById('ctScore'),
++      tScore: document.getElementById('tScore'),
++      phaseInfo: document.getElementById('phaseInfo'),
++    };
++
++    const WORLD = {
++      w: 2000,
++      h: 1200,
++      bombSites: [
++        { id: 'A', x: 1550, y: 290, r: 140 },
++        { id: 'B', x: 1550, y: 920, r: 140 },
++      ],
++      walls: [
++        { x: 700, y: 140, w: 80, h: 930 },
++        { x: 1130, y: 140, w: 80, h: 930 },
++        { x: 1400, y: 460, w: 250, h: 80 },
++        { x: 1400, y: 700, w: 250, h: 80 },
++        { x: 300, y: 460, w: 250, h: 80 },
++        { x: 300, y: 700, w: 250, h: 80 },
++      ],
++      tSpawn: { x: 220, y: 600 },
++      ctSpawn: { x: 1780, y: 600 },
++    };
++
++    const weapons = {
++      pistol: { name: 'P2000/Glock', dmg: 26, rpm: 350, mag: 13, reserve: 52, speed: 2.7, spread: 0.035, reload: 1.6, price: 0 },
++      rifle: { name: 'M4/AK', dmg: 34, rpm: 600, mag: 30, reserve: 90, speed: 2.35, spread: 0.028, reload: 2.4, price: 2700 },
++      awp: { name: 'AWP', dmg: 115, rpm: 42, mag: 5, reserve: 15, speed: 2.05, spread: 0.005, reload: 3.1, price: 4750 },
++    };
++
++    const KEYS = new Set();
++    let mouse = { x: canvas.width / 2, y: canvas.height / 2, down: false };
++
++    const economyDefault = {
++      winReward: 3250,
++      plantReward: 800,
++      loseBase: 1400,
++      loseStep: 500,
++      loseMax: 3400,
++      defuseReward: 300,
++      killReward: 300,
++    };
++
++    const game = {
++      round: 1,
++      maxRounds: 24,
++      freezeTime: 12,
++      roundTime: 115,
++      bombTime: 40,
++      phase: 'freeze',
++      phaseTimer: 12,
++      switchDone: false,
++      score: { CT: 0, T: 0 },
++      killFeed: [],
++      bomb: { planted: false, x: 0, y: 0, timer: 0, planterId: null, site: null, beingDefusedBy: null, defuseProgress: 0 },
++      teams: { T: [], CT: [] },
++      players: [],
++      winnerText: '',
++      lastTime: performance.now(),
++    };
++
++    const camera = { x: 0, y: 0 };
++
++    function rand(min, max) {
++      return Math.random() * (max - min) + min;
++    }
++
++    function dist(a, b) {
++      return Math.hypot(a.x - b.x, a.y - b.y);
++    }
++
++    function clamp(v, min, max) {
++      return Math.max(min, Math.min(max, v));
++    }
++
++    function circleRectCollision(cx, cy, cr, rect) {
++      const nx = clamp(cx, rect.x, rect.x + rect.w);
++      const ny = clamp(cy, rect.y, rect.y + rect.h);
++      return (cx - nx) ** 2 + (cy - ny) ** 2 < cr ** 2;
++    }
++
++    function hasWallBetween(a, b) {
++      const steps = Math.ceil(dist(a, b) / 20);
++      for (let i = 0; i <= steps; i++) {
++        const t = i / steps;
++        const x = a.x + (b.x - a.x) * t;
++        const y = a.y + (b.y - a.y) * t;
++        for (const w of WORLD.walls) {
++          if (x >= w.x && x <= w.x + w.w && y >= w.y && y <= w.y + w.h) return true;
++        }
++      }
++      return false;
++    }
++
++    function makePlayer(id, team, isHuman = false) {
++      const spawn = team === 'T' ? WORLD.tSpawn : WORLD.ctSpawn;
++      return {
++        id,
++        name: isHuman ? 'Ty' : `${team}-${id}`,
++        team,
++        isHuman,
++        x: spawn.x + rand(-70, 70),
++        y: spawn.y + rand(-220, 220),
++        radius: 18,
++        hp: 100,
++        alive: true,
++        aim: 0,
++        money: 800,
++        armor: 0,
++        lossStreak: 0,
++        weaponKey: 'pistol',
++        ammo: 13,
++        reserve: 52,
++        nextShotAt: 0,
++        reloadingUntil: 0,
++        target: null,
++        carryingBomb: team === 'T' && id === 1,
++        kills: 0,
++        deaths: 0,
++      };
++    }
++
++    function equip(player, key) {
++      const w = weapons[key];
++      player.weaponKey = key;
++      player.ammo = w.mag;
++      player.reserve = w.reserve;
++    }
++
++    function buyBest(player) {
++      if (game.phase !== 'freeze') return;
++      if (player.money >= weapons.awp.price) {
++        player.money -= weapons.awp.price;
++        equip(player, 'awp');
++      } else if (player.money >= weapons.rifle.price) {
++        player.money -= weapons.rifle.price;
++        equip(player, 'rifle');
++      } else {
++        equip(player, 'pistol');
++      }
++    }
++
++    function resetRoundPlayers() {
++      game.players = [...game.teams.T, ...game.teams.CT];
++      for (const p of game.players) {
++        const spawn = p.team === 'T' ? WORLD.tSpawn : WORLD.ctSpawn;
++        p.x = spawn.x + rand(-90, 90);
++        p.y = spawn.y + rand(-250, 250);
++        p.hp = 100;
++        p.alive = true;
++        p.aim = p.team === 'T' ? 0 : Math.PI;
++        p.target = null;
++        p.nextShotAt = 0;
++        p.reloadingUntil = 0;
++        p.carryingBomb = false;
++        if (p.weaponKey === 'pistol') {
++          p.ammo = weapons.pistol.mag;
++          p.reserve = weapons.pistol.reserve;
++        } else {
++          p.ammo = weapons[p.weaponKey].mag;
++          p.reserve = Math.max(p.reserve, weapons[p.weaponKey].mag * 2);
++        }
++      }
++
++      const aliveTs = game.teams.T.filter(p => p.alive);
++      aliveTs[Math.floor(Math.random() * aliveTs.length)].carryingBomb = true;
++    }
++
++    function setupMatch() {
++      game.teams.T = [];
++      game.teams.CT = [];
++      for (let i = 1; i <= 5; i++) {
++        game.teams.T.push(makePlayer(i, 'T', i === 1));
++        game.teams.CT.push(makePlayer(i, 'CT'));
++      }
++      game.players = [...game.teams.T, ...game.teams.CT];
++      resetRoundPlayers();
++    }
++
++    function tryMove(p, dx, dy, dt) {
++      if (!p.alive) return;
++      const speed = weapons[p.weaponKey].speed * 120;
++      let nx = p.x + dx * speed * dt;
++      let ny = p.y + dy * speed * dt;
++
++      nx = clamp(nx, p.radius, WORLD.w - p.radius);
++      ny = clamp(ny, p.radius, WORLD.h - p.radius);
++
++      const wouldCollide = WORLD.walls.some(w => circleRectCollision(nx, ny, p.radius, w));
++      if (!wouldCollide) {
++        p.x = nx;
++        p.y = ny;
++      }
++    }
++
++    function shoot(shooter, now) {
++      if (!shooter.alive) return;
++      if (now < shooter.nextShotAt || now < shooter.reloadingUntil) return;
++      if (shooter.ammo <= 0) return;
++
++      const w = weapons[shooter.weaponKey];
++      shooter.ammo--;
++      shooter.nextShotAt = now + 60000 / w.rpm;
++
++      const shotAngle = shooter.aim + rand(-w.spread, w.spread);
++      const dir = { x: Math.cos(shotAngle), y: Math.sin(shotAngle) };
++
++      let bestHit = null;
++      let bestProj = Infinity;
++
++      for (const target of game.players) {
++        if (!target.alive || target.team === shooter.team) continue;
++
++        const vx = target.x - shooter.x;
++        const vy = target.y - shooter.y;
++        const proj = vx * dir.x + vy * dir.y;
++        if (proj < 0 || proj > 1500) continue;
++
++        const px = shooter.x + dir.x * proj;
++        const py = shooter.y + dir.y * proj;
++        const miss = Math.hypot(target.x - px, target.y - py);
++
++        if (miss <= target.radius + 5 && proj < bestProj) {
++          if (!hasWallBetween(shooter, target)) {
++            bestHit = target;
++            bestProj = proj;
++          }
++        }
++      }
++
++      if (bestHit) {
++        const headshot = Math.random() < 0.23;
++        const dmg = Math.round((headshot ? w.dmg * 1.75 : w.dmg) * (1 - bestHit.armor * 0.002));
++        bestHit.hp -= dmg;
++
++        if (bestHit.hp <= 0) {
++          bestHit.alive = false;
++          bestHit.deaths++;
++          shooter.kills++;
++          shooter.money += economyDefault.killReward;
++          addKillFeed(`${shooter.name} zabił ${bestHit.name}${headshot ? ' (HEADSHOT)' : ''}`);
++
++          if (bestHit.carryingBomb) {
++            bestHit.carryingBomb = false;
++            game.bomb.x = bestHit.x;
++            game.bomb.y = bestHit.y;
++            game.bomb.planterId = null;
++          }
++        }
++      }
++    }
++
++    function reload(p, now) {
++      if (!p.alive) return;
++      const w = weapons[p.weaponKey];
++      if (p.ammo >= w.mag || p.reserve <= 0) return;
++      if (now < p.reloadingUntil) return;
++      p.reloadingUntil = now + w.reload * 1000;
++      setTimeout(() => {
++        const need = w.mag - p.ammo;
++        const take = Math.min(need, p.reserve);
++        p.ammo += take;
++        p.reserve -= take;
++      }, w.reload * 1000);
++    }
++
++    function nearestEnemy(p) {
++      let best = null;
++      let bestDist = Infinity;
++      for (const o of game.players) {
++        if (!o.alive || o.team === p.team) continue;
++        const d = dist(p, o);
++        if (d < bestDist) {
++          bestDist = d;
++          best = o;
++        }
++      }
++      return best;
++    }
++
++    function updateBot(p, dt, now) {
++      if (!p.alive) return;
++      const enemy = nearestEnemy(p);
++      if (!enemy) return;
++
++      const dx = enemy.x - p.x;
++      const dy = enemy.y - p.y;
++      const d = Math.hypot(dx, dy);
++      p.aim = Math.atan2(dy, dx);
++
++      let moveX = 0;
++      let moveY = 0;
++
++      if (game.phase === 'freeze') return;
++
++      if (p.team === 'T' && game.phase === 'live' && !game.bomb.planted) {
++        if (p.carryingBomb) {
++          const site = WORLD.bombSites[Math.random() < 0.5 ? 0 : 1];
++          moveX = site.x - p.x;
++          moveY = site.y - p.y;
++          const md = Math.hypot(moveX, moveY);
++          if (md > 1) {
++            moveX /= md;
++            moveY /= md;
++          }
++        } else if (d > 340) {
++          moveX = dx / d;
++          moveY = dy / d;
++        }
++      } else {
++        if (d > 420) {
++          moveX = dx / d;
++          moveY = dy / d;
++        } else if (d < 190) {
++          moveX = -dx / d;
++          moveY = -dy / d;
++        }
++      }
++
++      tryMove(p, moveX, moveY, dt);
++
++      if (enemy.alive && d < 700 && Math.random() < 0.68) {
++        shoot(p, now);
++      }
++
++      if (p.ammo === 0) reload(p, now);
++
++      if (p.team === 'T' && p.carryingBomb && !game.bomb.planted) {
++        const site = WORLD.bombSites.find(s => Math.hypot(p.x - s.x, p.y - s.y) <= s.r - 20);
++        if (site) {
++          game.bomb.planted = true;
++          game.bomb.x = p.x;
++          game.bomb.y = p.y;
++          game.bomb.timer = game.bombTime;
++          game.bomb.planterId = p.id;
++          game.bomb.site = site.id;
++          p.carryingBomb = false;
++          addKillFeed(`${p.name} podłożył bombę na ${site.id}`);
++        }
++      }
++
++      if (p.team === 'CT' && game.bomb.planted && dist(p, game.bomb) < 60) {
++        game.bomb.beingDefusedBy = p.id;
++        game.bomb.defuseProgress += dt;
++      }
++    }
++
++    function updateHuman(p, dt, now) {
++      if (!p.alive) return;
++      if (game.phase !== 'freeze') {
++        let dx = 0;
++        let dy = 0;
++        if (KEYS.has('w')) dy -= 1;
++        if (KEYS.has('s')) dy += 1;
++        if (KEYS.has('a')) dx -= 1;
++        if (KEYS.has('d')) dx += 1;
++        if (dx !== 0 || dy !== 0) {
++          const l = Math.hypot(dx, dy);
++          tryMove(p, dx / l, dy / l, dt);
++        }
++      }
++
++      const worldMouse = {
++        x: mouse.x + camera.x,
++        y: mouse.y + camera.y,
++      };
++      p.aim = Math.atan2(worldMouse.y - p.y, worldMouse.x - p.x);
++
++      if (mouse.down && game.phase !== 'freeze') shoot(p, now);
++      if (p.ammo === 0) reload(p, now);
++
++      if (KEYS.has('e')) {
++        if (p.team === 'T' && p.carryingBomb && !game.bomb.planted) {
++          const site = WORLD.bombSites.find(s => Math.hypot(p.x - s.x, p.y - s.y) <= s.r - 20);
++          if (site) {
++            game.bomb.planted = true;
++            game.bomb.x = p.x;
++            game.bomb.y = p.y;
++            game.bomb.timer = game.bombTime;
++            game.bomb.planterId = p.id;
++            game.bomb.site = site.id;
++            p.carryingBomb = false;
++            addKillFeed(`Podłożyłeś bombę na ${site.id}`);
++          }
++        }
++
++        if (p.team === 'CT' && game.bomb.planted && dist(p, game.bomb) < 60) {
++          game.bomb.beingDefusedBy = p.id;
++          game.bomb.defuseProgress += dt;
++        }
++      }
++    }
++
++    function living(team) {
++      return game.teams[team].filter(p => p.alive);
++    }
++
++    function startFreeze() {
++      game.phase = 'freeze';
++      game.phaseTimer = game.freezeTime;
++      game.bomb = { planted: false, x: 0, y: 0, timer: 0, planterId: null, site: null, beingDefusedBy: null, defuseProgress: 0 };
++      resetRoundPlayers();
++      for (const p of game.players) buyBest(p);
++      game.winnerText = '';
++    }
++
++    function startLiveRound() {
++      game.phase = 'live';
++      game.phaseTimer = game.roundTime;
++      addKillFeed(`Runda ${game.round} wystartowała`);
++    }
++
++    function endRound(winner, reason) {
++      game.score[winner]++;
++      game.winnerText = `${winner} wygrywa: ${reason}`;
++      addKillFeed(game.winnerText);
++
++      const losers = winner === 'T' ? game.teams.CT : game.teams.T;
++      const winners = winner === 'T' ? game.teams.T : game.teams.CT;
++
++      for (const p of winners) {
++        p.money += economyDefault.winReward;
++        p.lossStreak = 0;
++      }
++      for (const p of losers) {
++        p.lossStreak++;
++        const lose = Math.min(economyDefault.loseBase + economyDefault.loseStep * (p.lossStreak - 1), economyDefault.loseMax);
++        p.money += lose;
++      }
++
++      if (winner === 'T' && game.bomb.planted) {
++        for (const p of game.teams.T) p.money += economyDefault.plantReward;
++      }
++      if (winner === 'CT' && reason.includes('rozbrojenie')) {
++        for (const p of game.teams.CT) p.money += economyDefault.defuseReward;
++      }
++
++      game.round++;
++      if (!game.switchDone && game.round === 13) {
++        game.switchDone = true;
++        [game.teams.T, game.teams.CT] = [game.teams.CT, game.teams.T];
++        for (const p of game.teams.T) p.team = 'T';
++        for (const p of game.teams.CT) p.team = 'CT';
++        addKillFeed('Zmiana stron po 12 rundach');
++      }
++
++      if (game.score.CT >= 13 || game.score.T >= 13 || game.round > game.maxRounds) {
++        game.phase = 'match_end';
++      } else {
++        startFreeze();
++      }
++    }
++
++    function addKillFeed(msg) {
++      game.killFeed.unshift({ msg, t: performance.now() });
++      if (game.killFeed.length > 8) game.killFeed.pop();
++    }
++
++    function update(dt, now) {
++      if (game.phase === 'match_end') return;
++
++      if (game.phase === 'freeze') {
++        game.phaseTimer -= dt;
++        if (game.phaseTimer <= 0) startLiveRound();
++      } else if (game.phase === 'live') {
++        game.phaseTimer -= dt;
++        if (game.bomb.planted) {
++          game.bomb.timer -= dt;
++          if (game.bomb.timer <= 0) {
++            endRound('T', 'eksplozja bomby');
++            return;
++          }
++          if (game.bomb.defuseProgress >= 5) {
++            endRound('CT', 'rozbrojenie bomby');
++            return;
++          }
++        }
++
++        for (const p of game.players) {
++          game.bomb.beingDefusedBy = null;
++          if (p.isHuman) updateHuman(p, dt, now);
++          else updateBot(p, dt, now);
++        }
++
++        const aliveT = living('T').length;
++        const aliveCT = living('CT').length;
++
++        if (aliveT === 0 && !game.bomb.planted) {
++          endRound('CT', 'eliminacja terrorystów');
++          return;
++        }
++        if (aliveCT === 0) {
++          endRound('T', 'eliminacja antyterrorystów');
++          return;
++        }
++        if (game.phaseTimer <= 0 && !game.bomb.planted) {
++          endRound('CT', 'czas rundy minął');
++          return;
++        }
++      }
++
++      const human = game.players.find(p => p.isHuman);
++      if (human) {
++        camera.x = clamp(human.x - canvas.width / 2, 0, WORLD.w - canvas.width);
++        camera.y = clamp(human.y - canvas.height / 2, 0, WORLD.h - canvas.height);
++      }
++
++      ui.ctScore.textContent = game.score.CT;
++      ui.tScore.textContent = game.score.T;
++
++      if (game.phase === 'freeze') ui.phaseInfo.textContent = `Freeze time: ${Math.ceil(game.phaseTimer)}s | Runda ${game.round}`;
++      if (game.phase === 'live') {
++        const bombStr = game.bomb.planted ? ` | Bomba ${Math.ceil(game.bomb.timer)}s (${game.bomb.site})` : '';
++        ui.phaseInfo.textContent = `Live: ${Math.ceil(game.phaseTimer)}s${bombStr}`;
++      }
++      if (game.phase === 'match_end') {
++        const winner = game.score.CT > game.score.T ? 'CT' : 'T';
++        ui.phaseInfo.textContent = `Koniec meczu — wygrało ${winner}`;
++      }
++    }
++
++    function drawWorld() {
++      ctx.fillStyle = '#151d29';
++      ctx.fillRect(0, 0, canvas.width, canvas.height);
++
++      ctx.save();
++      ctx.translate(-camera.x, -camera.y);
++
++      ctx.fillStyle = '#1f2a3a';
++      ctx.fillRect(0, 0, WORLD.w, WORLD.h);
++
++      ctx.strokeStyle = '#2f4057';
++      ctx.lineWidth = 2;
++      for (let x = 0; x <= WORLD.w; x += 100) {
++        ctx.beginPath();
++        ctx.moveTo(x, 0);
++        ctx.lineTo(x, WORLD.h);
++        ctx.stroke();
++      }
++      for (let y = 0; y <= WORLD.h; y += 100) {
++        ctx.beginPath();
++        ctx.moveTo(0, y);
++        ctx.lineTo(WORLD.w, y);
++        ctx.stroke();
++      }
++
++      for (const site of WORLD.bombSites) {
++        ctx.beginPath();
++        ctx.fillStyle = site.id === 'A' ? 'rgba(255,120,120,0.22)' : 'rgba(255,200,120,0.22)';
++        ctx.arc(site.x, site.y, site.r, 0, Math.PI * 2);
++        ctx.fill();
++
++        ctx.fillStyle = '#fff';
++        ctx.font = 'bold 44px sans-serif';
++        ctx.fillText(site.id, site.x - 14, site.y + 14);
++      }
++
++      for (const w of WORLD.walls) {
++        ctx.fillStyle = '#3a4d66';
++        ctx.fillRect(w.x, w.y, w.w, w.h);
++      }
++
++      if (game.bomb.planted) {
++        const pulse = 0.5 + Math.sin(performance.now() * 0.02) * 0.5;
++        ctx.fillStyle = `rgba(255,70,70,${0.55 + pulse * 0.35})`;
++        ctx.beginPath();
++        ctx.arc(game.bomb.x, game.bomb.y, 18, 0, Math.PI * 2);
++        ctx.fill();
++      }
++
++      for (const p of game.players) {
++        if (!p.alive) {
++          ctx.fillStyle = 'rgba(70,70,70,0.8)';
++          ctx.beginPath();
++          ctx.arc(p.x, p.y, p.radius + 4, 0, Math.PI * 2);
++          ctx.fill();
++          continue;
++        }
++
++        ctx.fillStyle = p.team === 'CT' ? '#4ea2ff' : '#ffb34f';
++        ctx.beginPath();
++        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
++        ctx.fill();
++
++        ctx.strokeStyle = '#0a0f15';
++        ctx.lineWidth = 4;
++        ctx.beginPath();
++        ctx.moveTo(p.x, p.y);
++        ctx.lineTo(p.x + Math.cos(p.aim) * 26, p.y + Math.sin(p.aim) * 26);
++        ctx.stroke();
++
++        if (p.carryingBomb) {
++          ctx.fillStyle = '#ff4b55';
++          ctx.fillRect(p.x - 6, p.y - 32, 12, 12);
++        }
++
++        ctx.fillStyle = '#00000080';
++        ctx.fillRect(p.x - 24, p.y - 33, 48, 6);
++        ctx.fillStyle = '#2ed58a';
++        ctx.fillRect(p.x - 24, p.y - 33, 48 * Math.max(0, p.hp) / 100, 6);
++      }
++
++      ctx.restore();
++    }
++
++    function drawHud() {
++      const human = game.players.find(p => p.isHuman);
++      if (!human) return;
++
++      ctx.fillStyle = '#00000099';
++      ctx.fillRect(14, canvas.height - 125, 420, 108);
++
++      ctx.fillStyle = '#eaf1ff';
++      ctx.font = '18px sans-serif';
++      ctx.fillText(`HP: ${Math.max(0, Math.round(human.hp))}`, 28, canvas.height - 90);
++      ctx.fillText(`$${Math.round(human.money)}`, 28, canvas.height - 62);
++
++      const w = weapons[human.weaponKey];
++      ctx.fillText(`${w.name} | ${human.ammo}/${human.reserve}`, 170, canvas.height - 90);
++      if (human.reloadingUntil > performance.now()) {
++        ctx.fillStyle = '#ffcf5f';
++        ctx.fillText('Przeładowanie...', 170, canvas.height - 62);
++      }
++
++      const aliveT = living('T').length;
++      const aliveCT = living('CT').length;
++      ctx.fillStyle = '#ffffffcc';
++      ctx.fillText(`Alive T ${aliveT} : ${aliveCT} CT`, 170, canvas.height - 34);
++
++      ctx.fillStyle = '#ffffff';
++      ctx.font = 'bold 22px sans-serif';
++      if (game.winnerText) ctx.fillText(game.winnerText, 20, 34);
++
++      ctx.font = '15px sans-serif';
++      game.killFeed.forEach((k, i) => {
++        const age = performance.now() - k.t;
++        const alpha = clamp(1 - age / 7000, 0, 1);
++        if (alpha <= 0) return;
++        ctx.fillStyle = `rgba(240,245,255,${alpha})`;
++        ctx.fillText(k.msg, canvas.width - 390, 30 + i * 22);
++      });
++
++      if (game.phase === 'match_end') {
++        ctx.fillStyle = '#000000bb';
++        ctx.fillRect(0, 0, canvas.width, canvas.height);
++        const winner = game.score.CT > game.score.T ? 'CT' : 'T';
++        ctx.fillStyle = '#fff';
++        ctx.font = 'bold 54px sans-serif';
++        ctx.fillText(`KONIEC MECZU`, canvas.width / 2 - 210, canvas.height / 2 - 10);
++        ctx.font = 'bold 34px sans-serif';
++        ctx.fillText(`Wygrało: ${winner} (${game.score.CT}:${game.score.T})`, canvas.width / 2 - 220, canvas.height / 2 + 45);
++      }
++    }
++
++    function loop(ts) {
++      const dt = Math.min((ts - game.lastTime) / 1000, 0.05);
++      game.lastTime = ts;
++      update(dt, ts);
++      drawWorld();
++      drawHud();
++      requestAnimationFrame(loop);
++    }
++
++    window.addEventListener('keydown', e => {
++      const k = e.key.toLowerCase();
++      KEYS.add(k);
++      if (k === 'r') {
++        const human = game.players.find(p => p.isHuman);
++        if (human) reload(human, performance.now());
++      }
++      if (['1', '2', '3'].includes(k)) {
++        const human = game.players.find(p => p.isHuman);
++        if (!human) return;
++        if (k === '1') equip(human, 'pistol');
++        if (k === '2' && human.money >= weapons.rifle.price) {
++          human.money -= weapons.rifle.price;
++          equip(human, 'rifle');
++        }
++        if (k === '3' && human.money >= weapons.awp.price) {
++          human.money -= weapons.awp.price;
++          equip(human, 'awp');
++        }
++      }
++    });
++
++    window.addEventListener('keyup', e => {
++      KEYS.delete(e.key.toLowerCase());
++    });
++
++    canvas.addEventListener('mousemove', e => {
++      const rect = canvas.getBoundingClientRect();
++      mouse.x = (e.clientX - rect.left) * (canvas.width / rect.width);
++      mouse.y = (e.clientY - rect.top) * (canvas.height / rect.height);
++    });
++    canvas.addEventListener('mousedown', () => mouse.down = true);
++    window.addEventListener('mouseup', () => mouse.down = false);
++
++    setupMatch();
++    startFreeze();
++    requestAnimationFrame(loop);
++  </script>
++</body>
++</html>
